@@ -1,0 +1,32 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+*.pyd
+*.pyo
+*.egg-info/
+.pytest_cache/
+.coverage
+
+# Environments
+.env
+venv/
+env/
+
+# Editor files
+.vscode/
+.idea/
+
+# Database
+*.sqlite3
+/db.sqlite3
+
+# Media and static files
+/media/
+/static/
+
+# IDE-specific files
+*.iml
+.DS_Store
+
+# Logs
+*.log
