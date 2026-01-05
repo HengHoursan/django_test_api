@@ -1,33 +1,31 @@
-from rest_framework.views import APIView
-from rest_framework import status, filters
-from django.http import JsonResponse
-from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from django_filters.rest_framework import DjangoFilterBackend
-
+from rest_framework import viewsets, filters
 from api_app.models import Guest
 from api_app.serializers import GuestSerializer
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.response import Response
+from rest_framework import status
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
-class GuestListCreate(APIView):
+class GuestViewSet(viewsets.ModelViewSet):
+    queryset = Guest.objects.all()
+    serializer_class = GuestSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['country']
     search_fields = ['full_name', 'contact']
     ordering_fields = ['full_name', 'country']
 
-    def apply_filters(self, request, queryset):
-        for backend in self.filter_backends:
-            queryset = backend().filter_queryset(request, queryset, self)
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if 'ordering' not in self.request.GET:
+            queryset = queryset.order_by('id')
         return queryset
 
-    def get(self, request):
-        guest_list = self.apply_filters(request, Guest.objects.all())
-
-        # Default ordering (important)
-        if 'ordering' not in request.GET:
-            guest_list = guest_list.order_by('id')
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
 
         page = request.GET.get('page', 1)
         limit = int(request.GET.get('limit', 10))
-        paginator = Paginator(guest_list, limit)
+        paginator = Paginator(queryset, limit)
 
         try:
             guests = paginator.page(page)
@@ -36,9 +34,9 @@ class GuestListCreate(APIView):
         except EmptyPage:
             guests = paginator.page(paginator.num_pages)
 
-        serializer = GuestSerializer(guests, many=True)
+        serializer = self.get_serializer(guests, many=True)
 
-        return JsonResponse({
+        return Response({
             'success': True,
             'message': 'Guests retrieved successfully',
             'data': serializer.data,
@@ -52,38 +50,26 @@ class GuestListCreate(APIView):
             }
         })
 
-    def post(self, request, format=None):
-        serializer = GuestSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return JsonResponse({'success': True, 'message': 'Guest created successfully', 'data': serializer.data}, status=status.HTTP_201_CREATED)
-        return JsonResponse({'success': False, 'message': 'Invalid data', 'data': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        return Response({'success': True, 'message': 'Guest created successfully', 'data': serializer.data}, status=status.HTTP_201_CREATED)
 
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        return Response({'success': True, 'message': 'Guest retrieved successfully', 'data': serializer.data})
 
-class GuestRetrieveUpdateDestroy(APIView):
-    def get(self, request, pk, format=None):
-        try:
-            guest = Guest.objects.get(pk=pk)
-            serializer = GuestSerializer(guest)
-            return JsonResponse({'success': True, 'message': 'Guest retrieved successfully', 'data': serializer.data})
-        except Guest.DoesNotExist:
-            return JsonResponse({'success': False, 'message': 'Guest not found'}, status=status.HTTP_404_NOT_FOUND)
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return Response({'success': True, 'message': 'Guest updated successfully', 'data': serializer.data})
 
-    def put(self, request, pk, format=None):
-        try:
-            guest = Guest.objects.get(pk=pk)
-            serializer = GuestSerializer(guest, data=request.data)
-            if serializer.is_valid():
-                serializer.save()
-                return JsonResponse({'success': True, 'message': 'Guest updated successfully', 'data': serializer.data})
-            return JsonResponse({'success': False, 'message': 'Invalid data', 'data': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
-        except Guest.DoesNotExist:
-            return JsonResponse({'success': False, 'message': 'Guest not found'}, status=status.HTTP_404_NOT_FOUND)
-
-    def delete(self, request, pk, format=None):
-        try:
-            guest = Guest.objects.get(pk=pk)
-            guest.delete()
-            return JsonResponse({'success': True, 'message': 'Guest deleted successfully'})
-        except Guest.DoesNotExist:
-            return JsonResponse({'success': False, 'message': 'Guest not found'}, status=status.HTTP_404_NOT_FOUND)
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        self.perform_destroy(instance)
+        return Response({'success': True, 'message': 'Guest deleted successfully'}, status=status.HTTP_204_NO_CONTENT)

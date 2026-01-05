@@ -1,8 +1,12 @@
 from django.urls import path, include
-from api_app.url_patterns import check_in_urls, guest_urls, room_urls
+from rest_framework.routers import DefaultRouter
+from api_app.views import GuestViewSet, RoomViewSet, CheckInViewSet
+
+router = DefaultRouter()
+router.register(r'guests', GuestViewSet)
+router.register(r'rooms', RoomViewSet)
+router.register(r'checkins', CheckInViewSet)
 
 urlpatterns = [
-    path('', include(guest_urls)),
-    path('', include(room_urls)),
-    path('', include(check_in_urls)),
+    path('', include(router.urls)),
 ]

@@ -37,12 +37,15 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'corsheaders', # Added for CORS
     'rest_framework',
     'django_filters',
+    'drf_yasg', # Added for Swagger
     'api_app',
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware', # Added for CORS - should be as high as possible
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -50,6 +53,12 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+
+CORS_ALLOW_ALL_ORIGINS = False # Changed to False for specific origins
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",  # Assuming React app runs on this port
+    "http://127.0.0.1:5173",  # Also commonly used for local development
 ]
 
 ROOT_URLCONF = 'my_mvt_project.urls'

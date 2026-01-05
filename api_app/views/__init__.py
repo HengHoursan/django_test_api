@@ -1,3 +1,3 @@
-from .check_in_views import CheckInListCreate, CheckInRetrieveUpdateDestroy
-from .guest_views import GuestListCreate, GuestRetrieveUpdateDestroy
-from .room_views import RoomListCreate, RoomRetrieveUpdateDestroy
+from .check_in_views import CheckInViewSet
+from .guest_views import GuestViewSet
+from .room_views import RoomViewSet
